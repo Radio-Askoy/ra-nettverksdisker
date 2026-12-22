@@ -12,12 +12,9 @@ Mapper RA-Filserver (`\\192.168.99.60`) på Windows-maskiner som ikke er i AD/In
 
 Kjør i et **vanlig** PowerShell-vindu (ikke som administrator):
 
-Repoet er privat, så henting rett fra GitHub krever et token med lesetilgang
-(fine-grained PAT med *Contents: Read* på dette repoet):
-
 ```powershell
-$h = @{ Authorization = "token <PAT>" }
-irm -Headers $h https://raw.githubusercontent.com/Mongstaen/ra-nettverksdisker/main/Map-RADrives.ps1 | iex
+# Engangskjøring rett fra GitHub
+irm https://raw.githubusercontent.com/Radio-Askoy/ra-nettverksdisker/main/Map-RADrives.ps1 | iex
 ```
 
 Eller last ned `Map-RADrives.ps1` og kjør:
