@@ -1,0 +1,2 @@
+# Windows PowerShell 5.1: CRLF-linjeskift (skriptet har UTF-8 BOM for æøå)
+*.ps1 text eol=crlf
