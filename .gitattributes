@@ -1,2 +1,2 @@
-# Windows PowerShell 5.1: CRLF-linjeskift (skriptet har UTF-8 BOM for æøå)
+# Windows PowerShell 5.1: CRLF. Map-RADrives.ps1 skal vaere ren ASCII uten BOM (ellers feiler irm | iex)
 *.ps1 text eol=crlf

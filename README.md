@@ -17,6 +17,12 @@ Kjør i et **vanlig** PowerShell-vindu (ikke som administrator):
 irm https://raw.githubusercontent.com/Radio-Askoy/ra-nettverksdisker/main/Map-RADrives.ps1 | iex
 ```
 
+Med parametere (f.eks. installere oppgaven som reparerer ved pålogging):
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Radio-Askoy/ra-nettverksdisker/main/Map-RADrives.ps1))) -InstallLogonTask
+```
+
 Eller last ned `Map-RADrives.ps1` og kjør:
 
 | Kommando | Hva den gjør |
@@ -31,3 +37,6 @@ Passord lagres kun lokalt i Windows Credential Manager, aldri i repoet.
 ## Endre disker
 
 Rediger `$Server` og `$Drives` øverst i skriptet.
+
+> **NB:** `Map-RADrives.ps1` må være ren ASCII uten BOM. En BOM gjør at `irm | iex`
+> feiler, og æøå blir feil i Windows PowerShell 5.1. Skriv derfor *aa/oe/ae* i skriptet.
