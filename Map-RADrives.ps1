@@ -36,7 +36,8 @@ $Drives = @(
     @{ Letter = 'Y:'; Share = 'RA-Database'      }
     @{ Letter = 'Z:'; Share = 'RA-LOG'           }
 )
-$DefaultDomain = 'RA'   # brukes hvis brukeren skriver brukernavn uten domene (RA\bruker)
+# Ingen AD: lokale kontoer på filserveren. Brukernavn uten prefiks blir <server>\bruker.
+$AccountPrefix = $Server
 # -----------------------------------------------------------
 
 $ErrorActionPreference = 'Stop'
@@ -57,17 +58,49 @@ function Get-CurrentMappings {
     $map
 }
 
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Security;
+public static class RACred {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct CREDENTIAL {
+        public int Flags; public int Type; public string TargetName; public string Comment;
+        public System.Runtime.InteropServices.ComTypes.FILETIME LastWritten;
+        public int CredentialBlobSize; public IntPtr CredentialBlob; public int Persist;
+        public int AttributeCount; public IntPtr Attributes; public string TargetAlias; public string UserName;
+    }
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool CredWrite(ref CREDENTIAL cred, int flags);
+    public static void Write(string target, string user, SecureString password) {
+        var c = new CREDENTIAL();
+        c.Type = 2;      // CRED_TYPE_DOMAIN_PASSWORD (samme som cmdkey /add)
+        c.Persist = 3;   // CRED_PERSIST_ENTERPRISE
+        c.TargetName = target;
+        c.UserName = user;
+        c.CredentialBlobSize = password.Length * 2;
+        c.CredentialBlob = Marshal.SecureStringToGlobalAllocUnicode(password);
+        try {
+            if (!CredWrite(ref c, 0)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        } finally {
+            Marshal.ZeroFreeGlobalAllocUnicode(c.CredentialBlob);
+        }
+    }
+}
+'@ -ErrorAction SilentlyContinue
+
 function Test-CredentialStored {
     (cmdkey /list:$Server 2>$null) -match 'Target:'
 }
 
 function Save-Credential {
-    $cred = Get-Credential -Message "Pålogging for \\$Server (f.eks. $DefaultDomain\brukernavn)"
+    $cred = Get-Credential -Message "Pålogging for \\$Server (lokal konto på filserveren)"
     if (-not $cred) { throw 'Avbrutt – ingen legitimasjon oppgitt.' }
     $user = $cred.UserName
-    if ($user -notmatch '[\\@]') { $user = "$DefaultDomain\$user" }
+    if ($user -notmatch '[\\@]') { $user = "$AccountPrefix\$user" }
     cmdkey /delete:$Server 2>$null | Out-Null
-    cmdkey /add:$Server /user:$user /pass:$($cred.GetNetworkCredential().Password) | Out-Null
+    # Skriver direkte via CredWrite-API-et, så passordet aldri havner på en kommandolinje
+    [RACred]::Write($Server, $user, $cred.Password)
     Write-Host "Legitimasjon lagret i Credential Manager for $Server" -ForegroundColor Green
 }
 
